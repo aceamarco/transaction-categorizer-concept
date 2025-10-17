@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction Categorizer - ML Demo</title>
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        color: #333;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 40px;
+        color: white;
+      }
+
+      .header h1 {
+        font-size: 3rem;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .header p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+      }
+
+      .main-content {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+        margin-bottom: 40px;
+      }
+
+      .card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        transition: transform 0.3s ease;
+      }
+
+      .card:hover {
+        transform: translateY(-5px);
+      }
+
+      .input-section h2 {
+        color: #4a5568;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        color: #2d3748;
+      }
+
+      .form-group input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s ease;
+      }
+
+      .form-group input:focus {
+        outline: none;
+        border-color: #667eea;
+      }
+
+      .btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+        width: 100%;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .result-section h2 {
+        color: #4a5568;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .result-card {
+        background: #f7fafc;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-left: 4px solid #667eea;
+      }
+
+      .category-result {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #2d3748;
+        margin-bottom: 10px;
+      }
+
+      .confidence-bar {
+        background: #e2e8f0;
+        border-radius: 10px;
+        height: 20px;
+        margin: 10px 0;
+        overflow: hidden;
+      }
+
+      .confidence-fill {
+        background: linear-gradient(90deg, #48bb78, #38a169);
+        height: 100%;
+        transition: width 0.5s ease;
+        border-radius: 10px;
+      }
+
+      .probabilities {
+        margin-top: 15px;
+      }
+
+      .prob-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      .prob-item:last-child {
+        border-bottom: none;
+      }
+
+      .prob-category {
+        font-weight: 500;
+      }
+
+      .prob-value {
+        color: #667eea;
+        font-weight: 600;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        color: #667eea;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .demo-section {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        margin-bottom: 30px;
+      }
+
+      .demo-section h2 {
+        color: #4a5568;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .demo-transactions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 15px;
+      }
+
+      .demo-item {
+        background: #f7fafc;
+        padding: 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+        border: 2px solid transparent;
+      }
+
+      .demo-item:hover {
+        background: #edf2f7;
+        border-color: #667eea;
+      }
+
+      .demo-item .merchant {
+        font-weight: 600;
+        color: #2d3748;
+      }
+
+      .demo-item .amount {
+        color: #667eea;
+        font-weight: 500;
+      }
+
+      .error {
+        background: #fed7d7;
+        color: #c53030;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #e53e3e;
+      }
+
+      .success {
+        background: #c6f6d5;
+        color: #22543d;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border-left: 4px solid #38a169;
+      }
+
+      @media (max-width: 768px) {
+        .main-content {
+          grid-template-columns: 1fr;
+        }
+
+        .header h1 {
+          font-size: 2rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1><i class="fas fa-brain"></i> Transaction Categorizer</h1>
+        <p>
+          AI-Powered Bank Transaction Classification using HuggingFace
+          Transformers & KNN
+        </p>
+      </div>
+
+      <div class="demo-section">
+        <h2><i class="fas fa-lightbulb"></i> Try These Examples</h2>
+        <div class="demo-transactions" id="demoTransactions">
+          <!-- Demo transactions will be loaded here -->
+        </div>
+      </div>
+
+      <div class="main-content">
+        <div class="card">
+          <div class="input-section">
+            <h2><i class="fas fa-edit"></i> Categorize Transaction</h2>
+            <form id="transactionForm">
+              <div class="form-group">
+                <label for="description">Merchant/Description:</label>
+                <input
+                  type="text"
+                  id="description"
+                  name="description"
+                  placeholder="e.g., Trader Joe's, Amazon.com, Shell Gas Station"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label for="amount">Amount ($):</label>
+                <input
+                  type="number"
+                  id="amount"
+                  name="amount"
+                  step="0.01"
+                  min="0"
+                  placeholder="e.g., 23.17"
+                  required
+                />
+              </div>
+              <button type="submit" class="btn" id="submitBtn">
+                <i class="fas fa-magic"></i> Categorize Transaction
+              </button>
+            </form>
+            <div class="loading" id="loading">
+              <div class="spinner"></div>
+              <p>Analyzing transaction...</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="result-section">
+            <h2><i class="fas fa-chart-pie"></i> Prediction Results</h2>
+            <div id="results">
+              <p style="color: #718096; text-align: center; padding: 40px">
+                Enter a transaction above to see the AI prediction
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Load demo transactions
+      async function loadDemoTransactions() {
+        try {
+          const response = await fetch("/model_info");
+          const data = await response.json();
+
+          const demoContainer = document.getElementById("demoTransactions");
+          demoContainer.innerHTML = "";
+
+          data.sample_predictions.forEach((transaction) => {
+            const demoItem = document.createElement("div");
+            demoItem.className = "demo-item";
+            demoItem.innerHTML = `
+                        <div class="merchant">${transaction.description}</div>
+                        <div class="amount">$${transaction.amount}</div>
+                    `;
+            demoItem.onclick = () => {
+              document.getElementById("description").value =
+                transaction.description;
+              document.getElementById("amount").value = transaction.amount;
+            };
+            demoContainer.appendChild(demoItem);
+          });
+        } catch (error) {
+          console.error("Error loading demo transactions:", error);
+        }
+      }
+
+      // Handle form submission
+      document
+        .getElementById("transactionForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const description = document.getElementById("description").value;
+          const amount = document.getElementById("amount").value;
+          const submitBtn = document.getElementById("submitBtn");
+          const loading = document.getElementById("loading");
+          const results = document.getElementById("results");
+
+          // Show loading state
+          submitBtn.disabled = true;
+          loading.style.display = "block";
+          results.innerHTML = "";
+
+          try {
+            const response = await fetch("/predict", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                description: description,
+                amount: parseFloat(amount),
+              }),
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+              displayResults(data);
+            } else {
+              displayError(data.error);
+            }
+          } catch (error) {
+            displayError("Network error. Please try again.");
+          } finally {
+            submitBtn.disabled = false;
+            loading.style.display = "none";
+          }
+        });
+
+      function displayResults(data) {
+        const results = document.getElementById("results");
+
+        // Sort probabilities by value
+        const sortedProbs = Object.entries(data.probabilities).sort(
+          ([, a], [, b]) => b - a
+        );
+
+        let probHtml = "";
+        sortedProbs.forEach(([category, prob]) => {
+          const isTop = category === data.category;
+          probHtml += `
+                    <div class="prob-item" style="${
+                      isTop ? "background: #f0fff4; font-weight: 600;" : ""
+                    }">
+                        <span class="prob-category">${category}</span>
+                        <span class="prob-value">${(prob * 100).toFixed(
+                          1
+                        )}%</span>
+                    </div>
+                `;
+        });
+
+        results.innerHTML = `
+                <div class="result-card">
+                    <div class="category-result">
+                        <i class="fas fa-tag"></i> ${data.category}
+                    </div>
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${
+                          data.confidence * 100
+                        }%"></div>
+                    </div>
+                    <div style="text-align: center; margin-top: 5px; font-size: 0.9rem; color: #718096;">
+                        Confidence: ${(data.confidence * 100).toFixed(1)}%
+                    </div>
+                </div>
+                <div class="probabilities">
+                    <h3 style="margin-bottom: 10px; color: #4a5568;">All Categories:</h3>
+                    ${probHtml}
+                </div>
+            `;
+      }
+
+      function displayError(message) {
+        const results = document.getElementById("results");
+        results.innerHTML = `
+                <div class="error">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                </div>
+            `;
+      }
+
+      // Load demo transactions on page load
+      loadDemoTransactions();
+    </script>
+  </body>
+</html>
